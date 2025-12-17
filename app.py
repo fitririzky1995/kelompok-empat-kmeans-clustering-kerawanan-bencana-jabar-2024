@@ -3,8 +3,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
-import json
-import pydeck as pdk
+
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
@@ -23,147 +22,43 @@ st.set_page_config(
 dark_mode = st.toggle("🌙 Dark Mode", value=True)
 
 # ======================
-# DARK / LIGHT MODE STYLE (FIX TOTAL)
+# DARK / LIGHT MODE STYLE
 # ======================
 if dark_mode:
     plt.style.use("dark_background")
     st.markdown("""
     <style>
-    .stApp {
-        background-color: #0E1117 !important;
-        color: #E6EDF3 !important;
-    }
-
-    html, body, div, p, span, label {
-        color: #E6EDF3 !important;
-    }
-
-    h1,h2,h3,h4,h5,h6 {
-        color: #FFFFFF !important;
-    }
-
-    /* Bootstrap Card */
+    .stApp { background-color: #0E1117 !important; color: #E6EDF3 !important; }
+    html, body, div, p, span, label { color: #E6EDF3 !important; }
+    h1,h2,h3,h4,h5,h6 { color: #FFFFFF !important; }
     .card {
         background-color: #161B22 !important;
-        color: #E6EDF3 !important;
-        border-radius: 16px;
-        border: none;
-        box-shadow: 0 4px 14px rgba(0,0,0,0.6);
-    }
-
-    .card h6 { color: #9DA7B3 !important; }
-    .card h2 { color: #FFFFFF !important; }
-
-    /* DataFrame */
-    [data-testid="stDataFrame"] {
-        background-color: #161B22 !important;
-        color: #E6EDF3 !important;
-    }
-
-    thead th {
-        background-color: #1F2937 !important;
-        color: #FFFFFF !important;
-    }
-
-    tbody td {
-        color: #E6EDF3 !important;
-    }
-
-    /* Metric */
-    [data-testid="metric-container"] {
-        background-color: #161B22 !important;
-        color: #FFFFFF !important;
         border-radius: 16px;
         box-shadow: 0 4px 14px rgba(0,0,0,0.6);
-    }
-
-    /* Tabs */
-    .stTabs [data-baseweb="tab"] {
-        background-color: #161B22 !important;
-        color: #E6EDF3 !important;
-        border-radius: 10px;
-        font-weight: 600;
-    }
-
-    .stTabs [aria-selected="true"] {
-        background-color: #238636 !important;
-        color: #FFFFFF !important;
-    }
-
-    /* Button */
-    .stButton > button {
-        background-color: #238636 !important;
-        color: #FFFFFF !important;
-        border-radius: 10px;
-        border: none;
-        font-weight: 600;
     }
     </style>
     """, unsafe_allow_html=True)
-
 else:
     plt.style.use("default")
     st.markdown("""
     <style>
-    .stApp {
-        background-color: #F8F9FA;
-        color: #212529;
-    }
-
-    h1,h2,h3,h4,h5,h6,p,span,label {
-        color: #212529 !important;
-    }
-
+    .stApp { background-color: #F8F9FA; color: #212529; }
+    h1,h2,h3,h4,h5,h6,p { color: #212529 !important; }
     .card {
         background-color: #FFFFFF;
-        color: #212529;
         border-radius: 16px;
         box-shadow: 0 4px 12px rgba(0,0,0,0.1);
     }
-
-    [data-testid="stDataFrame"] {
-        background-color: white;
-        color: #212529;
-    }
-
-    .stTabs [data-baseweb="tab"] {
-        background-color: #E9ECEF;
-        color: #212529;
-        border-radius: 10px;
-        font-weight: 600;
-    }
-
-    .stTabs [aria-selected="true"] {
-        background-color: #0D6EFD !important;
-        color: white !important;
-    }
-
-    .stButton > button {
-        background-color: #0D6EFD;
-        color: white;
-        border-radius: 10px;
-        border: none;
-        font-weight: 600;
-    }
     </style>
     """, unsafe_allow_html=True)
-
-# ======================
-# BOOTSTRAP
-# ======================
-st.markdown("""
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-""", unsafe_allow_html=True)
 
 # ======================
 # HEADER
 # ======================
 st.markdown("""
-<div class="container-fluid">
-  <div class="p-4 mb-4 bg-primary text-white rounded-4">
+<div class="p-4 mb-4 bg-primary text-white rounded-4">
     <h1>📊 Clustering Kerawanan Bencana Jawa Barat</h1>
-    <p class="mb-0">Tahun 2024 | Metode K-Means | Aman – Waspada – Bahaya</p>
-  </div>
+    <p>2024 | Metode K-Means | Aman – Waspada – Bahaya</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -182,7 +77,7 @@ df = load_data()
 def normalize_nama(nama):
     if pd.isna(nama):
         return ""
-    return nama.upper().replace("KABUPATEN ", "").replace("KOTA ", "").replace("KAB. ", "").strip()
+    return nama.upper().replace("KABUPATEN ", "").replace("KOTA ", "").strip()
 
 df["nama_norm"] = df["nama_kabupaten_kota"].apply(normalize_nama)
 
@@ -211,10 +106,14 @@ df["skor_total"] = X.sum(axis=1)
 
 order = df.groupby("cluster")["skor_total"].mean().sort_values().index
 df["cluster"] = df["cluster"].map({order[0]:0, order[1]:1, order[2]:2})
-df["status_kerawanan"] = df["cluster"].map({0:"AMAN",1:"WASPADA",2:"BAHAYA"})
+df["status_kerawanan"] = df["cluster"].map({
+    0:"AMAN",
+    1:"WASPADA",
+    2:"BAHAYA"
+})
 
 # ======================
-# METRIC CARDS
+# METRIC
 # ======================
 total = len(df)
 aman = (df["status_kerawanan"]=="AMAN").sum()
@@ -275,55 +174,18 @@ for c in range(3):
     ax2.scatter(pts[:,0], pts[:,1], s=120, color=colors[c], label=f"Cluster {c}")
 
 centroids = pca.transform(kmeans.cluster_centers_)
-ax2.scatter(centroids[:,0], centroids[:,1], s=250, c="white" if dark_mode else "black", marker="x", label="Centroid")
+ax2.scatter(
+    centroids[:,0],
+    centroids[:,1],
+    s=250,
+    c="white" if dark_mode else "black",
+    marker="x",
+    label="Centroid"
+)
 
 ax2.legend()
 ax2.grid(True)
 st.pyplot(fig2)
-
-# ======================
-# PETA
-# ======================
-st.subheader("🗺️ Peta Kerawanan Bencana Jawa Barat")
-
-with open("jawa_barat.geojson","r",encoding="utf-8") as f:
-    geojson = json.load(f)
-
-color_map = {
-    "AMAN": [0,200,0,120],
-    "WASPADA": [255,165,0,120],
-    "BAHAYA": [200,0,0,120]
-}
-
-for feature in geojson["features"]:
-    nama_geo = normalize_nama(feature["properties"].get("nama"))
-    match = df[df["nama_norm"] == nama_geo]
-
-    if not match.empty:
-        status = match.iloc[0]["status_kerawanan"]
-        feature["properties"]["fill_color"] = color_map[status]
-        feature["properties"]["status"] = status
-    else:
-        feature["properties"]["fill_color"] = [120,120,120,80]
-        feature["properties"]["status"] = "DATA TIDAK ADA"
-
-layer = pdk.Layer(
-    "GeoJsonLayer",
-    geojson,
-    filled=True,
-    stroked=True,
-    get_fill_color="properties.fill_color",
-    get_line_color=[255,255,255],
-    pickable=True
-)
-
-view_state = pdk.ViewState(latitude=-6.9, longitude=107.6, zoom=7)
-
-st.pydeck_chart(pdk.Deck(
-    layers=[layer],
-    initial_view_state=view_state,
-    tooltip={"html":"<b>{nama}</b><br>Status: {status}"}
-))
 
 # ======================
 # RANKING
@@ -333,4 +195,6 @@ st.subheader("🏆 Ranking Wilayah")
 df_rank = df.sort_values("skor_total").reset_index(drop=True)
 df_rank["peringkat"] = df_rank.index + 1
 
-st.dataframe(df_rank[["peringkat","nama_kabupaten_kota","status_kerawanan","skor_total"]])
+st.dataframe(
+    df_rank[["peringkat","nama_kabupaten_kota","status_kerawanan","skor_total"]]
+)
