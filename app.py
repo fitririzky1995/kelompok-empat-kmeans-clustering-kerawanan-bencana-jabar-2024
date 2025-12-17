@@ -3,7 +3,6 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
-
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
@@ -31,10 +30,38 @@ if dark_mode:
     .stApp { background-color: #0E1117 !important; color: #E6EDF3 !important; }
     html, body, div, p, span, label { color: #E6EDF3 !important; }
     h1,h2,h3,h4,h5,h6 { color: #FFFFFF !important; }
+
     .card {
         background-color: #161B22 !important;
+        color: #E6EDF3 !important;
         border-radius: 16px;
+        border: none;
         box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+    }
+
+    [data-testid="stDataFrame"] {
+        background-color: #161B22 !important;
+        color: #E6EDF3 !important;
+    }
+
+    .stTabs [data-baseweb="tab"] {
+        background-color: #161B22 !important;
+        color: #E6EDF3 !important;
+        border-radius: 10px;
+        font-weight: 600;
+    }
+
+    .stTabs [aria-selected="true"] {
+        background-color: #238636 !important;
+        color: #FFFFFF !important;
+    }
+
+    .stButton > button {
+        background-color: #238636 !important;
+        color: #FFFFFF !important;
+        border-radius: 10px;
+        border: none;
+        font-weight: 600;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -44,21 +71,51 @@ else:
     <style>
     .stApp { background-color: #F8F9FA; color: #212529; }
     h1,h2,h3,h4,h5,h6,p { color: #212529 !important; }
+
     .card {
         background-color: #FFFFFF;
         border-radius: 16px;
         box-shadow: 0 4px 12px rgba(0,0,0,0.1);
     }
+
+    .stTabs [data-baseweb="tab"] {
+        background-color: #E9ECEF;
+        color: #212529;
+        border-radius: 10px;
+        font-weight: 600;
+    }
+
+    .stTabs [aria-selected="true"] {
+        background-color: #0D6EFD !important;
+        color: white !important;
+    }
+
+    .stButton > button {
+        background-color: #0D6EFD;
+        color: white;
+        border-radius: 10px;
+        border: none;
+        font-weight: 600;
+    }
     </style>
     """, unsafe_allow_html=True)
+
+# ======================
+# BOOTSTRAP
+# ======================
+st.markdown("""
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+""", unsafe_allow_html=True)
 
 # ======================
 # HEADER
 # ======================
 st.markdown("""
-<div class="p-4 mb-4 bg-primary text-white rounded-4">
+<div class="container-fluid">
+  <div class="p-4 mb-4 bg-primary text-white rounded-4">
     <h1>📊 Clustering Kerawanan Bencana Jawa Barat</h1>
-    <p>2024 | Metode K-Means | Aman – Waspada – Bahaya</p>
+    <p class="mb-0">Tahun 2024 | Metode K-Means | Aman – Waspada – Bahaya</p>
+  </div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -77,7 +134,7 @@ df = load_data()
 def normalize_nama(nama):
     if pd.isna(nama):
         return ""
-    return nama.upper().replace("KABUPATEN ", "").replace("KOTA ", "").strip()
+    return nama.upper().replace("KABUPATEN ", "").replace("KOTA ", "").replace("KAB. ", "").strip()
 
 df["nama_norm"] = df["nama_kabupaten_kota"].apply(normalize_nama)
 
@@ -113,7 +170,7 @@ df["status_kerawanan"] = df["cluster"].map({
 })
 
 # ======================
-# METRIC
+# METRIC CARDS
 # ======================
 total = len(df)
 aman = (df["status_kerawanan"]=="AMAN").sum()
