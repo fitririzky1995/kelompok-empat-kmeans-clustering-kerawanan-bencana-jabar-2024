@@ -30,12 +30,38 @@ else:
     plt.style.use("default")
 
 # ======================
-# HEADER
+# HEADER (RESPONSIVE & CENTER – MOBILE FRIENDLY)
 # ======================
 st.markdown("""
-<h1>📊 Clustering Kerawanan Bencana Jawa Barat</h1>
-<p>Tahun 2024 | Metode K-Means</p>
+<style>
+.header-container {
+    text-align: center;
+    padding: 1.5rem 0 1rem 0;
+}
+
+.header-title {
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 0.4rem;
+}
+
+.header-subtitle {
+    font-size: clamp(0.95rem, 3vw, 1.2rem);
+    opacity: 0.85;
+}
+</style>
+
+<div class="header-container">
+    <div class="header-title">
+        📊 Clustering Kerawanan Bencana Jawa Barat
+    </div>
+    <div class="header-subtitle">
+        Tahun 2024 | Metode K-Means
+    </div>
+</div>
 """, unsafe_allow_html=True)
+
 
 # ======================
 # LOAD DATA
