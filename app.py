@@ -15,14 +15,8 @@ st.set_page_config(
     layout="wide"
 )
 
-# ======================
-# DARK MODE TOGGLE
-# ======================
 dark_mode = st.toggle("🌙 Dark Mode", value=True)
 
-# ======================
-# DARK / LIGHT MODE STYLE
-# ======================
 if dark_mode:
     plt.style.use("dark_background")
     st.markdown("""
@@ -30,93 +24,17 @@ if dark_mode:
     .stApp { background-color: #0E1117 !important; color: #E6EDF3 !important; }
     html, body, div, p, span, label { color: #E6EDF3 !important; }
     h1,h2,h3,h4,h5,h6 { color: #FFFFFF !important; }
-
-    .card {
-        background-color: #161B22 !important;
-        color: #E6EDF3 !important;
-        border-radius: 16px;
-        border: none;
-        box-shadow: 0 4px 14px rgba(0,0,0,0.6);
-    }
-
-    [data-testid="stDataFrame"] {
-        background-color: #161B22 !important;
-        color: #E6EDF3 !important;
-    }
-
-    .stTabs [data-baseweb="tab"] {
-        background-color: #161B22 !important;
-        color: #E6EDF3 !important;
-        border-radius: 10px;
-        font-weight: 600;
-    }
-
-    .stTabs [aria-selected="true"] {
-        background-color: #238636 !important;
-        color: #FFFFFF !important;
-    }
-
-    .stButton > button {
-        background-color: #238636 !important;
-        color: #FFFFFF !important;
-        border-radius: 10px;
-        border: none;
-        font-weight: 600;
-    }
     </style>
     """, unsafe_allow_html=True)
 else:
     plt.style.use("default")
-    st.markdown("""
-    <style>
-    .stApp { background-color: #F8F9FA; color: #212529; }
-    h1,h2,h3,h4,h5,h6,p { color: #212529 !important; }
-
-    .card {
-        background-color: #FFFFFF;
-        border-radius: 16px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    }
-
-    .stTabs [data-baseweb="tab"] {
-        background-color: #E9ECEF;
-        color: #212529;
-        border-radius: 10px;
-        font-weight: 600;
-    }
-
-    .stTabs [aria-selected="true"] {
-        background-color: #0D6EFD !important;
-        color: white !important;
-    }
-
-    .stButton > button {
-        background-color: #0D6EFD;
-        color: white;
-        border-radius: 10px;
-        border: none;
-        font-weight: 600;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-
-# ======================
-# BOOTSTRAP
-# ======================
-st.markdown("""
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-""", unsafe_allow_html=True)
 
 # ======================
 # HEADER
 # ======================
 st.markdown("""
-<div class="container-fluid">
-  <div class="p-4 mb-4 bg-primary text-white rounded-4">
-    <h1>📊 Clustering Kerawanan Bencana Jawa Barat</h1>
-    <p class="mb-0">Tahun 2024 | Metode K-Means | Aman – Waspada – Bahaya</p>
-  </div>
-</div>
+<h1>📊 Clustering Kerawanan Bencana Jawa Barat</h1>
+<p>Tahun 2024 | Metode K-Means</p>
 """, unsafe_allow_html=True)
 
 # ======================
@@ -151,7 +69,7 @@ features = [
 X = df[features]
 
 # ======================
-# KMEANS
+# K-MEANS
 # ======================
 scaler = StandardScaler()
 X_scaled = scaler.fit_transform(X)
@@ -163,14 +81,63 @@ df["skor_total"] = X.sum(axis=1)
 
 order = df.groupby("cluster")["skor_total"].mean().sort_values().index
 df["cluster"] = df["cluster"].map({order[0]:0, order[1]:1, order[2]:2})
+
 df["status_kerawanan"] = df["cluster"].map({
-    0:"AMAN",
-    1:"WASPADA",
-    2:"BAHAYA"
+    0: "AMAN",
+    1: "WASPADA",
+    2: "BAHAYA"
 })
 
 # ======================
-# METRIC CARDS
+# TABEL DATASET
+# ======================
+st.subheader("📄 Dataset Bencana Jawa Barat Tahun 2024")
+
+st.dataframe(
+    df[["nama_kabupaten_kota"] + features + ["status_kerawanan"]],
+    use_container_width=True
+)
+
+# ======================
+# EDA (RINGKAS & JELAS)
+# ======================
+st.subheader("📊 Exploratory Data Analysis")
+
+st.caption("Rata-rata kejadian bencana berdasarkan tingkat kerawanan")
+
+eda_cluster = df.groupby("status_kerawanan")[features].mean()
+
+fig_eda, ax_eda = plt.subplots(figsize=(9,5))
+eda_cluster.plot(kind="bar", ax=ax_eda)
+
+ax_eda.set_title("Rata-rata Kejadian Bencana per Tingkat Kerawanan")
+ax_eda.set_ylabel("Rata-rata Jumlah Kejadian")
+ax_eda.set_xlabel("Status Kerawanan")
+ax_eda.grid(axis="y")
+
+st.pyplot(fig_eda)
+
+# ======================
+# EDA PER FITUR (INTERAKTIF)
+# ======================
+fitur_pilih = st.selectbox("Pilih Jenis Bencana", features)
+
+fig_fitur, ax_fitur = plt.subplots(figsize=(7,5))
+sns.barplot(
+    data=df,
+    x="status_kerawanan",
+    y=fitur_pilih,
+    estimator=np.mean,
+    ax=ax_fitur
+)
+
+ax_fitur.set_title(f"Rata-rata {fitur_pilih.replace('_',' ').title()}")
+ax_fitur.grid(axis="y")
+
+st.pyplot(fig_fitur)
+
+# ======================
+# METRIC
 # ======================
 total = len(df)
 aman = (df["status_kerawanan"]=="AMAN").sum()
@@ -178,70 +145,53 @@ waspada = (df["status_kerawanan"]=="WASPADA").sum()
 bahaya = (df["status_kerawanan"]=="BAHAYA").sum()
 
 st.markdown(f"""
-<div class="row text-center">
-  <div class="col-md-3"><div class="card p-3"><h6>Total Wilayah</h6><h2>{total}</h2></div></div>
-  <div class="col-md-3"><div class="card p-3 bg-success text-white"><h6>Aman</h6><h2>{aman}</h2></div></div>
-  <div class="col-md-3"><div class="card p-3 bg-warning text-dark"><h6>Waspada</h6><h2>{waspada}</h2></div></div>
-  <div class="col-md-3"><div class="card p-3 bg-danger text-white"><h6>Bahaya</h6><h2>{bahaya}</h2></div></div>
-</div>
-""", unsafe_allow_html=True)
+*Total Wilayah:* {total}  
+🟢 Aman: {aman} | 🟡 Waspada: {waspada} | 🔴 Bahaya: {bahaya}
+""")
 
 # ======================
-# TABS
+# PCA + CLUSTER (DIPERJELAS)
 # ======================
-tab1, tab2, tab3 = st.tabs(["🟢 Aman", "🟡 Waspada", "🔴 Bahaya"])
+st.subheader("📌 Visualisasi Cluster (PCA)")
 
-with tab1:
-    st.dataframe(df[df["status_kerawanan"]=="AMAN"][["nama_kabupaten_kota","skor_total"]])
-
-with tab2:
-    st.dataframe(df[df["status_kerawanan"]=="WASPADA"][["nama_kabupaten_kota","skor_total"]])
-
-with tab3:
-    st.dataframe(df[df["status_kerawanan"]=="BAHAYA"][["nama_kabupaten_kota","skor_total"]])
-
-# ======================
-# SCATTER PLOT
-# ======================
-fig, ax = plt.subplots(figsize=(8,6))
-sns.scatterplot(
-    data=df,
-    x="jumlah_banjir",
-    y="jumlah_kebakaran",
-    hue="status_kerawanan",
-    palette={"AMAN":"green","WASPADA":"orange","BAHAYA":"red"},
-    s=120,
-    ax=ax
-)
-ax.set_title("Banjir vs Kebakaran")
-ax.grid(True)
-st.pyplot(fig)
-
-# ======================
-# PCA
-# ======================
 pca = PCA(n_components=2)
 reduced = pca.fit_transform(X_scaled)
 
 fig2, ax2 = plt.subplots(figsize=(10,7))
-colors = ["green","orange","red"]
+colors = ["green", "orange", "red"]
 
 for c in range(3):
-    pts = reduced[df["cluster"]==c]
-    ax2.scatter(pts[:,0], pts[:,1], s=120, color=colors[c], label=f"Cluster {c}")
+    pts = reduced[df["cluster"] == c]
+    ax2.scatter(
+        pts[:,0],
+        pts[:,1],
+        s=160,
+        color=colors[c],
+        edgecolors="black",
+        linewidth=0.7,
+        alpha=0.85,
+        label=df[df["cluster"]==c]["status_kerawanan"].iloc[0]
+    )
 
+# Centroid
 centroids = pca.transform(kmeans.cluster_centers_)
 ax2.scatter(
     centroids[:,0],
     centroids[:,1],
-    s=250,
-    c="white" if dark_mode else "black",
-    marker="x",
+    s=420,
+    c="yellow",
+    marker="X",
+    edgecolors="black",
+    linewidths=2,
     label="Centroid"
 )
 
+ax2.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]*100:.1f}%)")
+ax2.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]*100:.1f}%)")
+ax2.set_title("PCA Visualization with K-Means Clusters")
 ax2.legend()
 ax2.grid(True)
+
 st.pyplot(fig2)
 
 # ======================
@@ -253,5 +203,6 @@ df_rank = df.sort_values("skor_total").reset_index(drop=True)
 df_rank["peringkat"] = df_rank.index + 1
 
 st.dataframe(
-    df_rank[["peringkat","nama_kabupaten_kota","status_kerawanan","skor_total"]]
+    df_rank[["peringkat","nama_kabupaten_kota","status_kerawanan","skor_total"]],
+    use_container_width=True
 )
