@@ -24,13 +24,27 @@ if dark_mode:
     .stApp { background-color: #0E1117 !important; color: #E6EDF3 !important; }
     html, body, div, p, span, label { color: #E6EDF3 !important; }
     h1,h2,h3,h4,h5,h6 { color: #FFFFFF !important; }
+
+    /* MOBILE TABLE OPTIMIZATION */
+    @media (max-width: 768px) {
+        .stDataFrame {
+            font-size: 0.75rem;
+        }
+        .stDataFrame table {
+            min-width: 650px;
+        }
+        .stDataFrame th, .stDataFrame td {
+            padding: 6px 8px;
+            white-space: nowrap;
+        }
+    }
     </style>
     """, unsafe_allow_html=True)
 else:
     plt.style.use("default")
 
 # ======================
-# HEADER (RESPONSIVE & CENTER – MOBILE FRIENDLY)
+# HEADER (RESPONSIVE)
 # ======================
 st.markdown("""
 <style>
@@ -38,14 +52,10 @@ st.markdown("""
     text-align: center;
     padding: 1.5rem 0 1rem 0;
 }
-
 .header-title {
     font-size: clamp(1.8rem, 5vw, 3rem);
     font-weight: 800;
-    line-height: 1.2;
-    margin-bottom: 0.4rem;
 }
-
 .header-subtitle {
     font-size: clamp(0.95rem, 3vw, 1.2rem);
     opacity: 0.85;
@@ -53,15 +63,10 @@ st.markdown("""
 </style>
 
 <div class="header-container">
-    <div class="header-title">
-        Clustering Kerawanan Bencana Jawa Barat
-    </div>
-    <div class="header-subtitle">
-        Tahun 2024 | Metode K-Means
-    </div>
+    <div class="header-title">🌏 Clustering Kerawanan Bencana Jawa Barat</div>
+    <div class="header-subtitle">Tahun 2024 | Metode K-Means</div>
 </div>
 """, unsafe_allow_html=True)
-
 
 # ======================
 # LOAD DATA
@@ -115,36 +120,48 @@ df["status_kerawanan"] = df["cluster"].map({
 })
 
 # ======================
-# TABEL DATASET
+# DATASET (HP FRIENDLY)
 # ======================
 st.subheader("📄 Dataset Bencana Jawa Barat Tahun 2024")
+st.caption("Geser ke kanan (scroll) untuk melihat seluruh kolom")
+
+df_dataset_mobile = df[[
+    "nama_kabupaten_kota",
+    "jumlah_banjir",
+    "jumlah_gempa_bumi",
+    "jumlah_kebakaran",
+    "jumlah_tanah_longsor",
+    "status_kerawanan"
+]].rename(columns={
+    "nama_kabupaten_kota": "Wilayah",
+    "jumlah_banjir": "Banjir",
+    "jumlah_gempa_bumi": "Gempa",
+    "jumlah_kebakaran": "Kebakaran",
+    "jumlah_tanah_longsor": "Longsor",
+    "status_kerawanan": "Status"
+})
 
 st.dataframe(
-    df[["nama_kabupaten_kota"] + features + ["status_kerawanan"]],
-    use_container_width=True
+    df_dataset_mobile,
+    use_container_width=True,
+    hide_index=True
 )
 
 # ======================
-# EDA (RINGKAS & JELAS)
+# EDA
 # ======================
 st.subheader("📊 Exploratory Data Analysis")
-
 st.caption("Rata-rata kejadian bencana berdasarkan tingkat kerawanan")
 
 eda_cluster = df.groupby("status_kerawanan")[features].mean()
 
 fig_eda, ax_eda = plt.subplots(figsize=(9,5))
 eda_cluster.plot(kind="bar", ax=ax_eda)
-
-ax_eda.set_title("Rata-rata Kejadian Bencana per Tingkat Kerawanan")
-ax_eda.set_ylabel("Rata-rata Jumlah Kejadian")
-ax_eda.set_xlabel("Status Kerawanan")
 ax_eda.grid(axis="y")
-
 st.pyplot(fig_eda)
 
 # ======================
-# EDA PER FITUR (INTERAKTIF)
+# EDA PER FITUR
 # ======================
 fitur_pilih = st.selectbox("Pilih Jenis Bencana", features)
 
@@ -156,10 +173,7 @@ sns.barplot(
     estimator=np.mean,
     ax=ax_fitur
 )
-
-ax_fitur.set_title(f"Rata-rata {fitur_pilih.replace('_',' ').title()}")
 ax_fitur.grid(axis="y")
-
 st.pyplot(fig_fitur)
 
 # ======================
@@ -171,12 +185,12 @@ waspada = (df["status_kerawanan"]=="WASPADA").sum()
 bahaya = (df["status_kerawanan"]=="BAHAYA").sum()
 
 st.markdown(f"""
-*Total Wilayah:* {total}  
+**Total Wilayah:** {total}  
 🟢 Aman: {aman} | 🟡 Waspada: {waspada} | 🔴 Bahaya: {bahaya}
 """)
 
 # ======================
-# PCA + CLUSTER (DIPERJELAS)
+# PCA
 # ======================
 st.subheader("📌 Visualisasi Cluster (PCA)")
 
@@ -189,46 +203,41 @@ colors = ["green", "orange", "red"]
 for c in range(3):
     pts = reduced[df["cluster"] == c]
     ax2.scatter(
-        pts[:,0],
-        pts[:,1],
-        s=160,
-        color=colors[c],
-        edgecolors="black",
-        linewidth=0.7,
-        alpha=0.85,
+        pts[:,0], pts[:,1],
+        s=140, color=colors[c],
         label=df[df["cluster"]==c]["status_kerawanan"].iloc[0]
     )
 
-# Centroid
 centroids = pca.transform(kmeans.cluster_centers_)
-ax2.scatter(
-    centroids[:,0],
-    centroids[:,1],
-    s=420,
-    c="yellow",
-    marker="X",
-    edgecolors="black",
-    linewidths=2,
-    label="Centroid"
-)
+ax2.scatter(centroids[:,0], centroids[:,1], s=350, c="yellow", marker="X", label="Centroid")
 
-ax2.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]*100:.1f}%)")
-ax2.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]*100:.1f}%)")
-ax2.set_title("PCA Visualization with K-Means Clusters")
 ax2.legend()
 ax2.grid(True)
-
 st.pyplot(fig2)
 
 # ======================
-# RANKING
+# RANKING (HP FRIENDLY)
 # ======================
 st.subheader("🏆 Ranking Wilayah")
+st.caption("Peringkat wilayah berdasarkan total kejadian bencana")
 
 df_rank = df.sort_values("skor_total").reset_index(drop=True)
 df_rank["peringkat"] = df_rank.index + 1
 
+df_rank_mobile = df_rank[[
+    "peringkat",
+    "nama_kabupaten_kota",
+    "status_kerawanan",
+    "skor_total"
+]].rename(columns={
+    "peringkat": "Rank",
+    "nama_kabupaten_kota": "Wilayah",
+    "status_kerawanan": "Status",
+    "skor_total": "Skor"
+})
+
 st.dataframe(
-    df_rank[["peringkat","nama_kabupaten_kota","status_kerawanan","skor_total"]],
-    use_container_width=True
+    df_rank_mobile,
+    use_container_width=True,
+    hide_index=True
 )
