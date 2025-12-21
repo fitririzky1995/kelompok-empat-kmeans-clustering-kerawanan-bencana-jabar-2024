@@ -54,7 +54,7 @@ st.markdown("""
 
 <div class="header-container">
     <div class="header-title">
-        📊 Clustering Kerawanan Bencana Jawa Barat
+        Clustering Kerawanan Bencana Jawa Barat
     </div>
     <div class="header-subtitle">
         Tahun 2024 | Metode K-Means
