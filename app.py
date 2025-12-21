@@ -21,54 +21,47 @@ if dark_mode:
     plt.style.use("dark_background")
     st.markdown("""
     <style>
-    .stApp { background-color: #0E1117; color: #E6EDF3; }
-
-    .card {
-        background: linear-gradient(180deg, #161B22, #0E1117);
-        border-radius: 18px;
-        padding: 1.6rem;
-        margin-bottom: 1.8rem;
-        box-shadow: 0 10px 28px rgba(0,0,0,0.45);
-        border: 1px solid rgba(255,255,255,0.06);
-    }
-
-    .card-title {
-        font-size: 1.4rem;
-        font-weight: 700;
-        margin-bottom: 0.4rem;
-    }
-
-    .card-subtitle {
-        font-size: 0.95rem;
-        opacity: 0.8;
-        margin-bottom: 1rem;
-    }
-
-    .header-title {
-        font-size: clamp(2rem, 5vw, 3rem);
-        font-weight: 800;
-        text-align: center;
-    }
-
-    .header-subtitle {
-        text-align: center;
-        opacity: 0.8;
-        margin-top: 0.3rem;
-    }
+    .stApp { background-color: #0E1117 !important; color: #E6EDF3 !important; }
+    html, body, div, p, span, label { color: #E6EDF3 !important; }
+    h1,h2,h3,h4,h5,h6 { color: #FFFFFF !important; }
     </style>
     """, unsafe_allow_html=True)
 else:
     plt.style.use("default")
 
 # ======================
-# HEADER CARD
+# HEADER (RESPONSIVE & CENTER – MOBILE FRIENDLY)
 # ======================
 st.markdown("""
-<div class="card">
-    <div class="header-title">🌏 Clustering Kerawanan Bencana Jawa Barat</div>
-    <div class="header-subtitle">Tahun 2024 | Metode K-Means</div>
+<style>
+.header-container {
+    text-align: center;
+    padding: 1.5rem 0 1rem 0;
+}
+
+.header-title {
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 0.4rem;
+}
+
+.header-subtitle {
+    font-size: clamp(0.95rem, 3vw, 1.2rem);
+    opacity: 0.85;
+}
+</style>
+
+<div class="header-container">
+    <div class="header-title">
+        Clustering Kerawanan Bencana Jawa Barat
+    </div>
+    <div class="header-subtitle">
+        Tahun 2024 | Metode K-Means
+    </div>
 </div>
 """, unsafe_allow_html=True)
+
 
 # ======================
 # LOAD DATA
@@ -122,14 +115,9 @@ df["status_kerawanan"] = df["cluster"].map({
 })
 
 # ======================
-# DATASET CARD
+# TABEL DATASET
 # ======================
-st.markdown("""
-<div class="card">
-    <div class="card-title">📄 Dataset Bencana Jawa Barat</div>
-    <div class="card-subtitle">Data kejadian bencana tahun 2024 per wilayah</div>
-</div>
-""", unsafe_allow_html=True)
+st.subheader("📄 Dataset Bencana Jawa Barat Tahun 2024")
 
 st.dataframe(
     df[["nama_kabupaten_kota"] + features + ["status_kerawanan"]],
@@ -137,32 +125,27 @@ st.dataframe(
 )
 
 # ======================
-# EDA CARD
+# EDA (RINGKAS & JELAS)
 # ======================
-st.markdown("""
-<div class="card">
-    <div class="card-title">📊 Exploratory Data Analysis</div>
-    <div class="card-subtitle">Rata-rata kejadian bencana berdasarkan tingkat kerawanan</div>
-</div>
-""", unsafe_allow_html=True)
+st.subheader("📊 Exploratory Data Analysis")
+
+st.caption("Rata-rata kejadian bencana berdasarkan tingkat kerawanan")
 
 eda_cluster = df.groupby("status_kerawanan")[features].mean()
 
 fig_eda, ax_eda = plt.subplots(figsize=(9,5))
 eda_cluster.plot(kind="bar", ax=ax_eda)
+
+ax_eda.set_title("Rata-rata Kejadian Bencana per Tingkat Kerawanan")
+ax_eda.set_ylabel("Rata-rata Jumlah Kejadian")
+ax_eda.set_xlabel("Status Kerawanan")
 ax_eda.grid(axis="y")
+
 st.pyplot(fig_eda)
 
 # ======================
-# FILTER CARD
+# EDA PER FITUR (INTERAKTIF)
 # ======================
-st.markdown("""
-<div class="card">
-    <div class="card-title">🎛 Analisis Per Jenis Bencana</div>
-    <div class="card-subtitle">Pilih jenis bencana untuk analisis mendalam</div>
-</div>
-""", unsafe_allow_html=True)
-
 fitur_pilih = st.selectbox("Pilih Jenis Bencana", features)
 
 fig_fitur, ax_fitur = plt.subplots(figsize=(7,5))
@@ -173,18 +156,29 @@ sns.barplot(
     estimator=np.mean,
     ax=ax_fitur
 )
+
+ax_fitur.set_title(f"Rata-rata {fitur_pilih.replace('_',' ').title()}")
 ax_fitur.grid(axis="y")
+
 st.pyplot(fig_fitur)
 
 # ======================
-# PCA CARD
+# METRIC
 # ======================
-st.markdown("""
-<div class="card">
-    <div class="card-title">📌 Visualisasi Cluster (PCA)</div>
-    <div class="card-subtitle">Pemetaan wilayah berdasarkan hasil K-Means</div>
-</div>
-""", unsafe_allow_html=True)
+total = len(df)
+aman = (df["status_kerawanan"]=="AMAN").sum()
+waspada = (df["status_kerawanan"]=="WASPADA").sum()
+bahaya = (df["status_kerawanan"]=="BAHAYA").sum()
+
+st.markdown(f"""
+*Total Wilayah:* {total}  
+🟢 Aman: {aman} | 🟡 Waspada: {waspada} | 🔴 Bahaya: {bahaya}
+""")
+
+# ======================
+# PCA + CLUSTER (DIPERJELAS)
+# ======================
+st.subheader("📌 Visualisasi Cluster (PCA)")
 
 pca = PCA(n_components=2)
 reduced = pca.fit_transform(X_scaled)
@@ -194,24 +188,42 @@ colors = ["green", "orange", "red"]
 
 for c in range(3):
     pts = reduced[df["cluster"] == c]
-    ax2.scatter(pts[:,0], pts[:,1], s=140, color=colors[c], label=df[df["cluster"]==c]["status_kerawanan"].iloc[0])
+    ax2.scatter(
+        pts[:,0],
+        pts[:,1],
+        s=160,
+        color=colors[c],
+        edgecolors="black",
+        linewidth=0.7,
+        alpha=0.85,
+        label=df[df["cluster"]==c]["status_kerawanan"].iloc[0]
+    )
 
+# Centroid
 centroids = pca.transform(kmeans.cluster_centers_)
-ax2.scatter(centroids[:,0], centroids[:,1], s=350, c="yellow", marker="X", label="Centroid")
+ax2.scatter(
+    centroids[:,0],
+    centroids[:,1],
+    s=420,
+    c="yellow",
+    marker="X",
+    edgecolors="black",
+    linewidths=2,
+    label="Centroid"
+)
 
+ax2.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]*100:.1f}%)")
+ax2.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]*100:.1f}%)")
+ax2.set_title("PCA Visualization with K-Means Clusters")
 ax2.legend()
 ax2.grid(True)
+
 st.pyplot(fig2)
 
 # ======================
-# RANKING CARD
+# RANKING
 # ======================
-st.markdown("""
-<div class="card">
-    <div class="card-title">🏆 Ranking Wilayah</div>
-    <div class="card-subtitle">Urutan wilayah berdasarkan tingkat kerawanan</div>
-</div>
-""", unsafe_allow_html=True)
+st.subheader("🏆 Ranking Wilayah")
 
 df_rank = df.sort_values("skor_total").reset_index(drop=True)
 df_rank["peringkat"] = df_rank.index + 1
